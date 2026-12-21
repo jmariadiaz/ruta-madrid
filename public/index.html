@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ruta Madrid">
+<meta name="theme-color" content="#b5121b">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon.svg">
+<title>Ruta de un día por Madrid</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140d0e);--ink:light-dark(#1a1214,#f6eeee);--mute:light-dark(#6b5d60,#b9a9ac);--red:#b5121b;--red2:light-dark(#fbe9ea,#3a1517);--line:light-dark(#eadfe0,#332628);--gold:#ffc72c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--red);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 16px 14px}
+header .in{max-width:720px;margin:auto}
+h1{font-size:clamp(28px,7.5vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800}
+.stats{display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
+.stats b{font-size:21px;display:block;line-height:1.1}
+.bar{height:8px;background:rgba(255,255,255,.25);border-radius:9px;margin-top:12px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+
+.mapw{position:relative}
+#map{height:min(52vh,460px);width:100%;background:#e8e2da}
+#locate{position:absolute;right:12px;bottom:12px;z-index:500;background:#fff;color:#1a1214;box-shadow:0 2px 8px rgba(0,0,0,.25);padding:0 14px;font-weight:700}
+#locate.on{background:#1a73e8;color:#fff}
+.pin{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;border:2.5px solid #fff;display:grid;place-items:center;font:800 13px Archivo,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.pin.done{background:#2e7d32}.pin.sel{border-color:var(--gold);transform:scale(1.2)}
+.me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25)}
+
+.next{max-width:720px;margin:auto;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.next small{color:var(--mute);display:block}
+.next strong{font-size:18px}
+.go{background:var(--red);color:#fff;padding:0 18px;font-weight:700;display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;min-height:44px}
+
+.music{max-width:720px;margin:auto;padding:12px 16px 0}
+.music iframe{width:100%;height:152px;border:0;border-radius:12px;display:block}
+.music a{font-size:14px;color:var(--mute)}
+
+main{max-width:720px;margin:auto;padding:8px 16px 40px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.tools a,.tools button{background:var(--red2);color:var(--ink);padding:0 14px;display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;min-height:44px;font-weight:600;font-size:15px}
+ol{list-style:none;padding:0;margin:0}
+li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+li.sel{background:var(--red2);margin-inline:-16px;padding-inline:16px}
+.num{width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;min-height:0;padding:0}
+li.done .num{background:#2e7d32}
+li.done h3{text-decoration:line-through;color:var(--mute)}
+h3{margin:0;font-size:18px;line-height:1.25}
+.t{color:var(--mute);font-size:14px}
+.note{margin:4px 0 8px;font-size:15px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts a,.acts button{font-size:14px;padding:0 12px;min-height:40px;border-radius:10px;background:transparent;border:1px solid var(--line);display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+.acts .chk{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+li.done .acts .chk{background:transparent;color:var(--ink);border-color:var(--line)}
+.ed{display:none!important}
+body.editing .ed{display:inline-flex!important}
+body.editing .nav{display:none!important}
+.sample{font-size:13px;color:var(--mute);margin:14px 0 0}
+#add{display:none;margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:16px}
+body.editing #add{display:block}
+#add h2{margin:0 0 4px;font-size:20px}
+#add p{margin:0 0 10px;color:var(--mute);font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+input{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px}
+#add button{background:var(--red);color:#fff;padding:0 18px;font-weight:700;margin-top:12px}
+#err{color:var(--red);font-size:14px;min-height:1em;margin-top:6px}
+#confirm{display:none;margin-top:10px;gap:8px;align-items:center;flex-wrap:wrap}
+#confirm.on{display:flex}
+#confirm button{background:var(--red);color:#fff;padding:0 14px}
+#confirm button+button{background:var(--red2);color:var(--ink)}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>Ruta de un día por Madrid</h1>
+<div class="stats"><div><b id="sKm">–</b>a pie</div><div><b id="sN">–</b>paradas</div><div><b id="sDone">0</b>visitadas</div></div>
+<div class="bar"><i id="prog"></i></div>
+</div></header>
+
+<div class="mapw"><div id="map" aria-label="Mapa de la ruta"></div><button id="locate" type="button">Mi ubicación</button></div>
+<div class="next" id="next"></div>
+<div class="music" id="music" hidden></div>
+
+<main>
+<div class="tools">
+<a id="gAll" href="#" target="_blank" rel="noopener">Ruta completa en Google Maps</a>
+<button id="edit" type="button">Editar paradas</button>
+<button id="reset" type="button">Desmarcar todo</button>
+</div>
+<ol id="list"></ol>
+<p class="sample">Ruta de ejemplo por el centro. Cámbiala con «Editar paradas».</p>
+
+<form id="add" autocomplete="off">
+<h2>Añadir parada</h2>
+<p>Toca el mapa para coger el punto, o pega coordenadas de Google Maps (mantén pulsado un sitio y cópialas).</p>
+<label for="fName">Nombre</label>
+<input id="fName" placeholder="Café en Malasaña">
+<label for="fCoord">Coordenadas</label>
+<input id="fCoord" inputmode="decimal" placeholder="40.4168, -3.7038">
+<label for="fTime">Hora (opcional)</label>
+<input id="fTime" placeholder="17:30">
+<label for="fNote">Nota (opcional)</label>
+<input id="fNote" placeholder="Pedir el chocolate con churros">
+<button type="submit">Añadir al final</button>
+<div id="err"></div>
+<div id="confirm"><span>¿Volver a la ruta de ejemplo?</span><button type="button" id="cYes">Sí, restaurar</button><button type="button" id="cNo">Cancelar</button></div>
+</form>
+<div class="tools ed" style="margin-top:12px"><button id="restore" type="button">Restaurar ruta de ejemplo</button></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const DEF=[
+{n:"Templo de Debod",la:40.4240,lo:-3.7178,t:"09:30",d:"Empieza con vistas sobre la Casa de Campo."},
+{n:"Palacio Real",la:40.4180,lo:-3.7143,t:"10:00",d:"Entrada con reserva; cuenta con hora y media."},
+{n:"Catedral de la Almudena",la:40.4157,lo:-3.7146,t:"11:45",d:"Justo enfrente del Palacio."},
+{n:"Mercado de San Miguel",la:40.4154,lo:-3.7090,t:"12:30",d:"Aperitivo de pie."},
+{n:"Plaza Mayor",la:40.4155,lo:-3.7074,t:"13:00",d:"Sal por el Arco de Cuchilleros."},
+{n:"Puerta del Sol",la:40.4169,lo:-3.7035,t:"13:30",d:"Kilómetro cero, delante de la Casa de Correos."},
+{n:"Barrio de las Letras",la:40.4140,lo:-3.6990,t:"14:00",d:"Comida por Huertas."},
+{n:"Museo del Prado",la:40.4138,lo:-3.6921,t:"16:00",d:"Entrada gratis de 18:00 a 20:00 (domingos hasta las 19:00)."},
+{n:"Retiro: Palacio de Cristal",la:40.4135,lo:-3.6826,t:"18:00",d:"Pasa por el estanque grande."},
+{n:"Puerta de Alcalá",la:40.4200,lo:-3.6888,t:"19:00",d:""},
+{n:"Azotea del Círculo de Bellas Artes",la:40.4185,lo:-3.6966,t:"19:30",d:"Atardecer sobre Gran Vía."}
+];
+const K="rutaMadrid.v1";
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fresh=()=>({stops:DEF.map((s,i)=>({...s,id:"s"+i})),done:{},sel:0});
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.stops)S=fresh();
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const hav=(a,b)=>{const R=6371,r=Math.PI/180,dla=(b.la-a.la)*r,dlo=(b.lo-a.lo)*r,x=Math.sin(dla/2)**2+Math.cos(a.la*r)*Math.cos(b.la*r)*Math.sin(dlo/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
+const ll=s=>s.la+","+s.lo;
+const gDir=s=>`https://www.google.com/maps/dir/?api=1&destination=${ll(s)}&travelmode=walking`;
+const aDir=s=>`https://maps.apple.com/?daddr=${ll(s)}&dirflg=w`;
+function gAll(){const p=S.stops;if(p.length<2)return p[0]?gDir(p[0]):"#";const w=p.slice(1,-1).slice(0,9).map(ll).join("|");return `https://www.google.com/maps/dir/?api=1&origin=${ll(p[0])}&destination=${ll(p[p.length-1])}${w?"&waypoints="+encodeURIComponent(w):""}&travelmode=walking`}
+
+/* Mapa */
+const map=L.map("map",{zoomControl:false}).setView([40.417,-3.703],14);
+L.control.zoom({position:"topright"}).addTo(map);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"&copy; OpenStreetMap"}).addTo(map);
+const layer=L.layerGroup().addTo(map);
+let fitted=false;
+function drawMap(){
+layer.clearLayers();const p=S.stops;if(!p.length)return;
+L.polyline(p.map(s=>[s.la,s.lo]),{color:"#b5121b",weight:4,dashArray:"8 7",opacity:.9}).addTo(layer);
+p.forEach((s,i)=>{const cls="pin"+(S.done[s.id]?" done":"")+(i===S.sel?" sel":"");
+L.marker([s.la,s.lo],{icon:L.divIcon({className:"",html:`<div class="${cls}">${i+1}</div>`,iconSize:[30,30],iconAnchor:[15,15]}),zIndexOffset:i===S.sel?1000:0})
+.addTo(layer).bindTooltip(esc(s.n),{direction:"top",offset:[0,-14]}).on("click",()=>{S.sel=i;render();$("li"+i)?.scrollIntoView({block:"nearest",behavior:"smooth"})})});
+if(!fitted){map.fitBounds(L.latLngBounds(p.map(s=>[s.la,s.lo])),{padding:[30,30]});fitted=true}
+}
+map.on("click",e=>{if(!document.body.classList.contains("editing"))return;$("fCoord").value=e.latlng.lat.toFixed(5)+", "+e.latlng.lng.toFixed(5);$("fName").focus()});
+
+/* Ubicación en directo */
+let watch=null,me=null,acc=null,follow=true;
+$("locate").addEventListener("click",()=>{
+if(watch!==null){navigator.geolocation.clearWatch(watch);watch=null;me&&me.remove();acc&&acc.remove();me=acc=null;$("locate").classList.remove("on");$("locate").textContent="Mi ubicación";return}
+if(!navigator.geolocation){$("locate").textContent="Sin GPS";return}
+follow=true;$("locate").classList.add("on");$("locate").textContent="Siguiendo…";
+watch=navigator.geolocation.watchPosition(pos=>{const c=[pos.coords.latitude,pos.coords.longitude];
+if(!me){me=L.marker(c,{icon:L.divIcon({className:"",html:'<div class="me"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:2000}).addTo(map);acc=L.circle(c,{radius:pos.coords.accuracy,color:"#1a73e8",weight:1,fillOpacity:.1}).addTo(map)}
+else{me.setLatLng(c);acc.setLatLng(c).setRadius(pos.coords.accuracy)}
+if(follow)map.setView(c,Math.max(map.getZoom(),16));
+$("locate").textContent="Ubicación activa";
+const nx=S.stops.find(s=>!S.done[s.id]);if(nx){const m=hav({la:c[0],lo:c[1]},nx)*1000;$("dist").textContent=m<1000?Math.round(m)+" m":(m/1000).toFixed(1).replace(".",",")+" km"}
+},err=>{$("locate").classList.remove("on");$("locate").textContent=err.code===1?"Permiso denegado":"Sin señal";watch=null},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+});
+map.on("dragstart",()=>{follow=false});
+
+/* Lista */
+function render(){
+const p=S.stops;if(S.sel>=p.length)S.sel=Math.max(0,p.length-1);
+let km=0;for(let i=1;i<p.length;i++)km+=hav(p[i-1],p[i]);
+const nd=p.filter(s=>S.done[s.id]).length;
+$("sKm").textContent=km.toFixed(1).replace(".",",")+" km";$("sN").textContent=p.length;$("sDone").textContent=nd;
+$("prog").style.width=(p.length?nd/p.length*100:0)+"%";
+$("gAll").href=gAll();
+const nx=p.find(s=>!S.done[s.id]);
+$("next").innerHTML=nx?`<div><small>Siguiente parada${nx.t?" · "+esc(nx.t):""} · <span id="dist">activa tu ubicación para ver la distancia</span></small><strong>${p.indexOf(nx)+1}. ${esc(nx.n)}</strong></div><a class="go" href="${gDir(nx)}" target="_blank" rel="noopener">Ir</a>`:`<div><strong>Ruta completada</strong><small>Buen día por Madrid.</small></div>`;
+$("list").innerHTML=p.map((s,i)=>`<li class="${S.done[s.id]?"done":""} ${i===S.sel?"sel":""}" id="li${i}">
+<button class="num" data-sel="${i}" aria-label="Ver en el mapa">${i+1}</button>
+<div><h3>${esc(s.n)}</h3><div class="t">${s.t?esc(s.t):""}${i?(s.t?" · ":"")+(hav(p[i-1],s)*1000|0)+" m desde la anterior":""}</div>
+${s.d?`<p class="note">${esc(s.d)}</p>`:""}
+<div class="acts"><button class="chk nav" data-chk="${i}">${S.done[s.id]?"Desmarcar":"Hecho"}</button>
+<a class="nav" href="${gDir(s)}" target="_blank" rel="noopener">Google Maps</a><a class="nav" href="${aDir(s)}" target="_blank" rel="noopener">Apple Maps</a>
+<button class="ed" data-up="${i}" aria-label="Subir">↑</button><button class="ed" data-dn="${i}" aria-label="Bajar">↓</button><button class="ed" data-del="${i}">Quitar</button></div></div></li>`).join("");
+drawMap();save();
+}
+render();
+
+$("list").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const D=b.dataset,p=S.stops;
+if(D.sel!=null){S.sel=+D.sel;render();const s=p[S.sel];map.setView([s.la,s.lo],Math.max(map.getZoom(),16));$("map").scrollIntoView({behavior:"smooth"})}
+else if(D.chk!=null){const s=p[+D.chk];S.done[s.id]=!S.done[s.id];S.sel=+D.chk;render()}
+else if(D.up!=null){const i=+D.up;if(i>0){[p[i-1],p[i]]=[p[i],p[i-1]];S.sel=i-1;render()}}
+else if(D.dn!=null){const i=+D.dn;if(i<p.length-1){[p[i+1],p[i]]=[p[i],p[i+1]];S.sel=i+1;render()}}
+else if(D.del!=null){const s=p.splice(+D.del,1)[0];delete S.done[s.id];render()}});
+$("edit").addEventListener("click",()=>{const on=document.body.classList.toggle("editing");$("edit").textContent=on?"Terminar edición":"Editar paradas"});
+$("reset").addEventListener("click",()=>{S.done={};render()});
+$("restore").addEventListener("click",()=>{$("confirm").classList.add("on");$("add").scrollIntoView({behavior:"smooth"})});
+$("cNo").addEventListener("click",()=>$("confirm").classList.remove("on"));
+$("cYes").addEventListener("click",()=>{S=fresh();fitted=false;$("confirm").classList.remove("on");render()});
+$("add").addEventListener("submit",e=>{e.preventDefault();const n=$("fName").value.trim(),m=$("fCoord").value.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+if(!n||!m){$("err").textContent="Pon un nombre y unas coordenadas, o toca el mapa";return}
+const la=+m[1],lo=+m[2];if(Math.abs(la)>90||Math.abs(lo)>180){$("err").textContent="Esas coordenadas no son válidas";return}
+S.stops.push({id:"u"+Date.now(),n,la,lo,t:$("fTime").value.trim(),d:$("fNote").value.trim()});S.sel=S.stops.length-1;
+$("err").textContent="";e.target.reset();render()});
+
+/* Spotify: el enlace se pone en Railway como variable SPOTIFY_URL */
+fetch("/config.json").then(r=>r.json()).then(c=>{
+const m=String(c.spotify||"").match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|show|episode)\/([A-Za-z0-9]+)/);
+if(!m)return;
+const box=$("music");box.hidden=false;
+box.innerHTML=`<iframe src="https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Lista de Spotify"></iframe><a href="https://open.spotify.com/${m[1]}/${m[2]}" target="_blank" rel="noopener">Abrir en la app de Spotify</a>`;
+}).catch(()=>{});
+}
+</script>
+</body>
+</html>
