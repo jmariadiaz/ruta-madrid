@@ -145,14 +145,17 @@ const DEF=[
 {n:"Museo del Prado",la:40.4138,lo:-3.6921,t:"16:00",d:"Entrada gratis de 18:00 a 20:00 (domingos hasta las 19:00)."},
 {n:"Retiro: Palacio de Cristal",la:40.4135,lo:-3.6826,t:"18:00",d:"Pasa por el estanque grande."},
 {n:"Puerta de Alcalá",la:40.4200,lo:-3.6888,t:"19:00",d:""},
-{n:"Azotea del Círculo de Bellas Artes",la:40.4185,lo:-3.6966,t:"19:30",d:"Atardecer sobre Gran Vía."}
+{n:"Azotea del Círculo de Bellas Artes",la:40.4185,lo:-3.6966,t:"19:30",d:"Atardecer sobre Gran Vía."},
+{n:"Estación de Atocha",la:40.4066,lo:-3.6892,t:"",d:"Fin de la ruta: toca volver a casa."}
 ];
 const K="rutaMadrid.v2";
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fresh=()=>({stops:DEF.map((s,i)=>({...s,id:"s"+i})),shown:1,sel:0});
+/* Si cambia la ruta publicada, los móviles que ya la tenían guardada empiezan con la nueva */
+const SIG=JSON.stringify(DEF);
+const fresh=()=>({sig:SIG,stops:DEF.map((s,i)=>({...s,id:"s"+i})),shown:1,sel:0});
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!S.stops)S=fresh();
+if(!S||!S.stops||S.sig!==SIG)S=fresh();
 const editing=()=>document.body.classList.contains("editing");
 const vis=()=>editing()?S.stops:S.stops.slice(0,S.shown);
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
@@ -160,7 +163,7 @@ const hav=(a,b)=>{const R=6371,r=Math.PI/180,dla=(b.la-a.la)*r,dlo=(b.lo-a.lo)*r
 const ll=s=>s.la+","+s.lo;
 const gDir=s=>`https://www.google.com/maps/dir/?api=1&destination=${ll(s)}&travelmode=${s.tr?"transit":"walking"}`;
 const aDir=s=>`https://maps.apple.com/?daddr=${ll(s)}&dirflg=${s.tr?"r":"w"}`;
-function gAll(){const v=vis();let k=0;v.forEach((s,i)=>{if(s.tr)k=i});const p=v.slice(k);if(p.length<2)return "";const w=p.slice(1,-1).slice(0,9).map(ll).join("|");return `https://www.google.com/maps/dir/?api=1&origin=${ll(p[0])}&destination=${ll(p[p.length-1])}${w?"&waypoints="+encodeURIComponent(w):""}&travelmode=walking`}
+function gAll(){const v=vis();let k=0;v.forEach((s,i)=>{if(s.tr)k=i});const p=v.slice(Math.max(k,v.length-11));if(p.length<2)return "";const w=p.slice(1,-1).slice(0,9).map(ll).join("|");return `https://www.google.com/maps/dir/?api=1&origin=${ll(p[0])}&destination=${ll(p[p.length-1])}${w?"&waypoints="+encodeURIComponent(w):""}&travelmode=walking`}
 
 /* Mapa */
 const map=L.map("map",{zoomControl:false}).setView([40.417,-3.703],14);
