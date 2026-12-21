@@ -38,6 +38,12 @@ h1{font-size:clamp(28px,7.5vw,42px);line-height:1.05;margin:0 0 6px;font-weight:
 #locate.on{background:#1a73e8;color:#fff}
 .pin{width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;border:2.5px solid #fff;display:grid;place-items:center;font:800 13px Archivo,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .pin.done{background:#2e7d32}.pin.sel{border-color:var(--gold);transform:scale(1.2)}
+.walker{position:relative;width:58px;height:58px;transform-origin:50% 100%}
+.leaflet-container .leaflet-marker-pane .walker img{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:50% 20%;background:#fff;border:3px solid var(--gold);box-shadow:0 3px 8px rgba(0,0,0,.4);display:block}
+.walker b{position:absolute;right:-8px;bottom:-4px;font-size:22px;line-height:1;display:none}
+.walker.go1 b{display:block}
+.walker.go1{animation:step .5s ease-in-out infinite alternate}
+@keyframes step{0%{transform:rotate(-8deg)}50%{transform:translateY(-7px)}100%{transform:rotate(8deg)}}
 .me{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgba(26,115,232,.25)}
 
 .next{max-width:720px;margin:auto;padding:14px 16px;border-bottom:1px solid var(--line)}
@@ -163,7 +169,7 @@ L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,att
 const layer=L.layerGroup().addTo(map);
 let fitted=false;
 /* Encuadra la última parada descubierta junto con la anterior */
-function focus(anim){const v=vis();if(!v.length)return;const b=L.latLngBounds((editing()?v:v.slice(-2)).map(s=>[s.la,s.lo])),o={padding:[45,45],maxZoom:16};
+function focus(anim){const v=vis();if(!v.length)return;const b=L.latLngBounds((editing()?v:v.slice(-2)).map(s=>[s.la,s.lo])),o={paddingTopLeft:[50,95],paddingBottomRight:[50,45],maxZoom:16};
 anim&&!matchMedia("(prefers-reduced-motion:reduce)").matches?map.flyToBounds(b,{...o,duration:1.6}):map.fitBounds(b,{...o,animate:false})}
 function drawMap(){
 layer.clearLayers();const p=vis();if(!p.length)return;
@@ -174,6 +180,21 @@ L.marker([s.la,s.lo],{icon:L.divIcon({className:"",html:`<div class="${cls}">${i
 if(!fitted){focus(false);fitted=true}
 }
 map.on("click",e=>{if(!document.body.classList.contains("editing"))return;$("fCoord").value=e.latlng.lat.toFixed(5)+", "+e.latlng.lng.toFixed(5);$("fName").focus()});
+
+/* La foto que recorre la ruta */
+const FOTO="/1797847037847_image.png";
+let walk=0,going=false;
+const walker=L.marker([0,0],{interactive:false,zIndexOffset:3000,icon:L.divIcon({className:"",html:`<div class="walker"><img src="${FOTO}" alt=""><b></b></div>`,iconSize:[58,58],iconAnchor:[29,76]})});
+function park(){const s=S.stops[S.shown-1];if(editing()||!s){walker.remove();return}walker.setLatLng([s.la,s.lo]).addTo(map);walker.getElement().firstChild.classList.remove("go1")}
+function travel(a,b,end){
+if(matchMedia("(prefers-reduced-motion:reduce)").matches)return end();
+const id=++walk,el=walker.getElement().firstChild,A=[a.la,a.lo],B=[b.la,b.lo],ms=b.tr?3500:2800;
+el.lastChild.textContent=!b.tr?"👣":/AVE|tren/.test(b.tr)?"🚄":"🚇";el.classList.add("go1");going=true;
+map.flyToBounds(L.latLngBounds([A,B]),{paddingTopLeft:[50,95],paddingBottomRight:[50,45],maxZoom:16,duration:1.2});
+const line=L.polyline([A,A],{color:"#b5121b",weight:4,dashArray:"8 7",opacity:.9}).addTo(layer);
+setTimeout(()=>{let t0;const f=t=>{if(id!==walk)return;t0??=t;const k=Math.min(1,(t-t0)/ms),e=k*k*(3-2*k),c=[A[0]+(B[0]-A[0])*e,A[1]+(B[1]-A[1])*e];
+walker.setLatLng(c);line.setLatLngs([A,c]);k<1?requestAnimationFrame(f):end()};if(id===walk)requestAnimationFrame(f)},1300);
+}
 
 /* Ubicación en directo */
 let pos0=null;
@@ -213,7 +234,7 @@ $("list").innerHTML=p.map((s,i)=>`<li class="${i<S.shown-1?"done":""} ${i===S.se
 ${s.d?`<p class="note">${esc(s.d)}</p>`:""}
 <div class="acts"><a class="nav" href="${gDir(s)}" target="_blank" rel="noopener">Google Maps</a><a class="nav" href="${aDir(s)}" target="_blank" rel="noopener">Apple Maps</a>
 <button class="ed" data-up="${i}" aria-label="Subir">↑</button><button class="ed" data-dn="${i}" aria-label="Bajar">↓</button><button class="ed" data-del="${i}">Quitar</button></div></div></li>`).join("");
-drawMap();save();
+drawMap();walk++;going=false;park();save();
 }
 render();
 
@@ -222,8 +243,9 @@ if(D.sel!=null){S.sel=+D.sel;render();const s=p[S.sel];map.setView([s.la,s.lo],M
 else if(D.up!=null){const i=+D.up;if(i>0){[p[i-1],p[i]]=[p[i],p[i-1]];S.sel=i-1;render()}}
 else if(D.dn!=null){const i=+D.dn;if(i<p.length-1){[p[i+1],p[i]]=[p[i],p[i+1]];S.sel=i+1;render()}}
 else if(D.del!=null){p.splice(+D.del,1);render()}});
-$("next").addEventListener("click",e=>{if(!e.target.closest("#more")||S.shown>=S.stops.length)return;
-S.shown++;S.sel=S.shown-1;follow=false;render();focus(true);$("map").scrollIntoView({behavior:"smooth",block:"center"});$("more")?.focus({preventScroll:true})});
+$("next").addEventListener("click",e=>{const b=e.target.closest("#more");if(!b||going||S.shown>=S.stops.length)return;
+follow=false;b.textContent="En camino…";b.setAttribute("aria-disabled","true");$("map").scrollIntoView({behavior:"smooth",block:"center"});
+travel(S.stops[S.shown-1],S.stops[S.shown],()=>{S.shown++;S.sel=S.shown-1;render();focus(true);$("more")?.focus({preventScroll:true})})});
 /* La edición enseña todas las paradas: solo aparece entrando con ?editar */
 $("edit").hidden=!new URLSearchParams(location.search).has("editar");
 $("edit").addEventListener("click",()=>{const on=document.body.classList.toggle("editing");$("edit").textContent=on?"Terminar edición":"Editar paradas";render();focus(false)});
