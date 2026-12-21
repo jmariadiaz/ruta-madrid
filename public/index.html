@@ -225,7 +225,17 @@ fetch("/config.json").then(r=>r.json()).then(c=>{
 const m=String(c.spotify||"").match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(playlist|album|track|show|episode)\/([A-Za-z0-9]+)/);
 if(!m)return;
 const box=$("music");box.hidden=false;
-box.innerHTML=`<iframe src="https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Lista de Spotify"></iframe><a href="https://open.spotify.com/${m[1]}/${m[2]}" target="_blank" rel="noopener">Abrir en la app de Spotify</a>`;
+const link=`<a href="https://open.spotify.com/${m[1]}/${m[2]}" target="_blank" rel="noopener">Abrir en la app de Spotify</a>`;
+const plain=()=>{box.innerHTML=`<iframe src="https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" title="Lista de Spotify"></iframe>`+link};
+/* Suena al entrar si el navegador lo permite; si no, con el primer toque en la página */
+box.innerHTML=`<div id="sp"></div>`+link;
+window.onSpotifyIframeApiReady=api=>api.createController($("sp"),{uri:`spotify:${m[1]}:${m[2]}`,width:"100%",height:152},ctl=>{
+const evs=["click","keydown"],go=()=>ctl.play(),stop=()=>evs.forEach(e=>document.removeEventListener(e,go,true));
+evs.forEach(e=>document.addEventListener(e,go,true));
+ctl.addListener("playback_update",e=>{if(!e.data.isPaused&&e.data.position>0)stop()});
+ctl.addListener("ready",go);
+});
+const s=document.createElement("script");s.src="https://open.spotify.com/embed/iframe-api/v1";s.async=true;s.onerror=plain;document.body.appendChild(s);
 }).catch(()=>{});
 }
 </script>
