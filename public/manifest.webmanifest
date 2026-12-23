@@ -1,1 +1,1 @@
-{ "name": "La ruta del amigo secreto: 2026", "short_name": "Amigo secreto", "start_url": "/", "display": "standalone", "background_color": "#b5121b", "theme_color": "#b5121b", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
+{ "name": "Pepin Xmas Gift", "short_name": "Pepin Xmas Gift", "start_url": "/", "display": "standalone", "background_color": "#b5121b", "theme_color": "#b5121b", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
